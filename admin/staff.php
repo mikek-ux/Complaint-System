@@ -1,0 +1,12 @@
+<?php
+require "../config.php"; require "../functions.php"; requireAdmin();
+$categories=["Academic","Finance","Accommodation","ICT","Library","Security","Facilities","Other","All"]; $error="";
+if($_SERVER["REQUEST_METHOD"]==="POST"){ $name=trim($_POST["name"]??""); $email=trim($_POST["email"]??""); $category=$_POST["category"]??""; $password=$_POST["password"]??""; if($name===""||!filter_var($email,FILTER_VALIDATE_EMAIL)||!in_array($category,$categories,true)||strlen($password)<6){$error="Complete all fields. Password must be at least 6 characters.";}else{try{$q=$pdo->prepare("INSERT INTO staff(name,email,category,password) VALUES(?,?,?,?)");$q->execute([$name,$email,$category,password_hash($password,PASSWORD_DEFAULT)]);header("Location: staff.php?added=1");exit;}catch(PDOException $e){$error="That staff email is already in use.";}}}
+$staff=$pdo->query("SELECT id,name,email,category,created_at FROM staff ORDER BY name")->fetchAll();
+?>
+<!DOCTYPE html><html><head><title>Staff Management</title><link rel="stylesheet" href="../assets/style.css"></head><body>
+<header class="topbar"><div class="brand">Starlight University - Admin</div><nav><a href="dashboard.php">Dashboard</a><a href="staff.php">Staff</a><a href="../logout.php">Logout</a></nav></header><main class="container">
+<div class="card"><h1>Staff Management</h1><p class="muted">Create staff accounts and give each member a problem category. Only staff in the complaint category appear for assignment.</p><?php if($error):?><div class="alert error"><?=e($error)?></div><?php endif;?><?php if(isset($_GET["added"])):?><div class="alert success">Staff member added successfully.</div><?php endif;?>
+<form method="post"><label>Staff Name</label><input name="name" required><label>Email</label><input type="email" name="email" required><label>Staff Category</label><select name="category" required><option value="">Select category</option><?php foreach($categories as $cat):?><option><?=e($cat)?></option><?php endforeach;?></select><label>Password</label><input type="password" name="password" minlength="6" required><button class="btn" type="submit">Add Staff Member</button></form></div>
+<div class="card"><h2>Staff Members</h2><div class="table-wrap"><table><tr><th>Name</th><th>Email</th><th>Category</th><th>Created</th></tr><?php foreach($staff as $m):?><tr><td><?=e($m["name"])?></td><td><?=e($m["email"])?></td><td><?=e($m["category"])?></td><td><?=e(date("d M Y",strtotime($m["created_at"])))?></td></tr><?php endforeach;?></table></div></div>
+</main></body></html>
